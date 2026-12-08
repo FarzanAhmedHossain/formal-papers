@@ -33,9 +33,8 @@ the Robertson–Seymour graph minor theorem on canonical `SimpleGraph` carriers:
    tangles.
 3. **Planar Grid-Minor Treewidth Characterization** (`@[megatheorem_corollary]` via Chuzhoy–Tan plus
    unmarked nonplanarity sharpness under standard Lean axioms).
-4. **Forbidden-Minor Finiteness Corollaries** (`@[megatheorem_corollary]` consequences derived from
-   `PaperLib.Combinatorics.GraphMinor.RobertsonSeymour`, plus unmarked sharpness witnesses under
-   standard Lean axioms).
+4. **Forbidden-Minor Finiteness Corollaries** (standard Lean axioms, derived from
+   `PaperLib.Combinatorics.GraphMinor.RobertsonSeymour`, plus sharpness witnesses).
 
 ## Main declarations
 
@@ -1144,7 +1143,6 @@ section RobertsonSeymourCorollaries
 universe u
 
 /-- Finiteness and membership equivalence for `SimpleGraph.minorObstructionSet P`. -/
-@[megatheorem_corollary]
 theorem minorObstructionSet_finite_and_mem_iff (P : ∀ {X : Type u}, SimpleGraph X → Prop)
     (hP : IsMinorClosedPred P) :
     (minorObstructionSet P).Finite ∧
@@ -1155,7 +1153,6 @@ theorem minorObstructionSet_finite_and_mem_iff (P : ∀ {X : Type u}, SimpleGrap
 
 /-- Every minor-closed class `ℱ` of finite simple graphs is characterized by finitely many forbidden
 minors. -/
-@[megatheorem_corollary]
 theorem IsMinorClosed.exists_finite_obstructions {ℱ : Set (Σ n : ℕ, SimpleGraph (Fin n))}
     (hℱ : IsMinorClosed ℱ) :
     ∃ F : Set (Σ n : ℕ, SimpleGraph (Fin n)), F.Finite ∧
@@ -1171,7 +1168,6 @@ theorem IsMinorClosed.exists_finite_obstructions {ℱ : Set (Σ n : ℕ, SimpleG
 
 /-- Every minor-closed predicate admits a `Finset` of forbidden minors characterizing
 membership. -/
-@[megatheorem_corollary]
 theorem exists_finset_forbidden_minors_of_minorClosed_pred
     (P : ∀ {X : Type u}, SimpleGraph X → Prop) (hP : IsMinorClosedPred P) :
     ∃ S : Finset (Σ n : ℕ, SimpleGraph (Fin n)),
