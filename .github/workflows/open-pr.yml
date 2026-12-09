@@ -10,13 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Open draft PR against google-deepmind/formal-papers
+      - name: Open draft PR against google-deepmind/formal-papers-2011
         env:
           GH_TOKEN: ${{ secrets.NEW_PAT }}
         run: |
-          existing=$(gh pr list --repo google-deepmind/formal-papers --head paperlib/aronszajn-countryman --state open --json url --jq '.[0].url')
+          existing=$(gh pr list --repo google-deepmind/formal-papers-2011 --head formalize/martinez-ranero-wqo-aronszajn-lines-2011 --state open --json url --jq '.[0].url')
           if [ -n "$existing" ]; then echo "PR already open: $existing"; exit 0; fi
-          gh pr create --repo google-deepmind/formal-papers \
-            --base main --head FarzanAhmedHossain:paperlib/aronszajn-countryman --draft \
-            --title "PaperLib: Countryman lines, Moore's line η_C, and their set-theoretic megatheorems" \
+          gh pr create --repo google-deepmind/formal-papers-2011 \
+            --base main --head FarzanAhmedHossain:formalize/martinez-ranero-wqo-aronszajn-lines-2011 --draft \
+            --title "Formalize Martinez-Ranero, Well-quasi-ordering Aronszajn lines (Fund. Math. 2011)" \
             --body-file pr_body.md
