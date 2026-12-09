@@ -1,58 +1,35 @@
 module
 
 public import PaperLib.Combinatorics.ExtremalGraphTheory.ExtendedCycle
-public import PaperLib.Meta.Megatheorem
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 
 import PaperLib.Combinatorics.SimpleGraph.Hamiltonian
 import PaperLib.Combinatorics.ExtremalGraphTheory.ComponentCycleGap
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleDominationDischarge
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGap
+import PaperLib.Combinatorics.ExtremalGraphTheory.CycleGluing
+import PaperLib.Combinatorics.ExtremalGraphTheory.DiracLongCycle
+import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic.Linarith
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
 
 /-!
 # Generalized Cycle Domination and Nikoghosyan's Theorems
 
-This module develops the relationship between vertex connectivity, minimum degree, and generalized
-$\mathrm{CD}_\lambda$-cycle domination for finite simple graphs:
+This module proves Nikoghosyan's generalized $\mathrm{CD}_\lambda$-cycle domination theorems
+(*Discrete Mathematics* 309, 2009, 1925–1930) for finite simple graphs under standard Lean axioms:
 
-1. **Connectivity, minimum degree, and degree-bound duality**: `IsVertexConnected.le_minDegree`
-   (Whitney's inequality combined with `IsEdgeConnected.le_degree`), `minDegree_add_two_div_le_iff`,
-   and the exact duality equivalence `minDegree_duality_iff` under $\mu = \delta - \lambda + 1$.
-2. **Unconditional $\lambda = 1$ base cases and sharpness witnesses (under standard Lean axioms)**:
-   Dirac's theorem establishes the $\lambda = 1$ cases of both Nikoghosyan theorems; explicit small
-   witnesses (`Fin 7` two $K_4$'s sharing a cut-vertex, `Fin 8` universal $K_2$ joined to three
-   disjoint $K_2$'s, and $K_4$ on `Fin 4`) prove necessity of $\kappa \ge 2$, the $\delta$ lower
-   bound, and the $\overline{c} \ge \lambda - 1$ hypothesis.
-3. **Nikoghosyan's 2009 theorems (`megatheorem` Theorem 2 and derived Theorem 1)**:
-   formalizes Theorem 2 of Nikoghosyan (*Discrete Mathematics* 309, 2009, 1925–1930) as a
-   `megatheorem` on canonical `SimpleGraph.ExtCycle` and `SimpleGraph.IsVertexConnected` carriers,
-   and derives Theorem 1 (`ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`) as
-   a `@[megatheorem_corollary]` theorem by combining Theorem 2 with the unconditional Claim (II)
-   component-circumference bound (`ExtCycle.IsLongest.component_circumference_bound`), together
-   with `SimpleGraph.ExtCycle.IsCDCycle` and `SimpleGraph.vertexConnectivity` corollaries.
-
-## Main declarations
-
-* `PaperLib.SimpleGraph.IsVertexConnected.le_minDegree`: `λ`-vertex-connectivity (`1 ≤ λ`) forces
-  `λ ≤ G.minDegree`.
-* `PaperLib.SimpleGraph.minDegree_add_two_div_le_iff`, `PaperLib.SimpleGraph.minDegree_duality_iff`:
-  integer/real characterization and duality symmetry of `(n + 2) / (λ + 1) + λ - 2 ≤ δ`.
-* `PaperLib.SimpleGraph.ExtCycle.IsLongest.extCircumference_delete_eq_zero_of_isVertexConnected_one`
-  and `PaperLib.SimpleGraph.ExtCycle.IsLongest.minDegree_add_one_le_order_of_one`: $\lambda = 1$
-  base cases under standard Lean axioms.
-* `PaperLib.SimpleGraph.not_forall_extCircumference_delete_le_without_two_connected`,
-  `PaperLib.SimpleGraph.not_forall_reverse_bound_without_two_connected`,
-  `PaperLib.SimpleGraph.not_forall_extCircumference_delete_le_without_minDegree_bound`,
-  `PaperLib.SimpleGraph.not_forall_reverse_bound_without_cbar_bound`: hypothesis-sharpness
-  counterexamples under standard Lean axioms.
-* `PaperLib.SimpleGraph.ExtCycle.IsLongest.mul_le_order_of_isVertexConnected`: Nikoghosyan (2009)
-  Theorem 2 (`megatheorem` declaration).
-* `PaperLib.SimpleGraph.ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`,
-  `PaperLib.SimpleGraph.ExtCycle.IsLongest.isCDCycle_of_isVertexConnected`,
-  `PaperLib.SimpleGraph.ExtCycle.IsLongest.extCircumference_delete_le_of_le_vertexConnectivity`,
-  `PaperLib.SimpleGraph.ExtCycle.IsLongest.mul_le_order_of_le_vertexConnectivity`,
-  `PaperLib.SimpleGraph.mul_minDegree_sub_add_two_le_extCircumference_of_isVertexConnected`:
-  Nikoghosyan (2009) Theorem 1 and `@[megatheorem_corollary]` formulations.
+1. **Connectivity, minimum degree, and degree-bound duality**: `IsVertexConnected.le_minDegree`,
+   `minDegree_add_two_div_le_iff`, and `minDegree_duality_iff` under $\mu = \delta - \lambda + 1$.
+2. **Base cases and sharpness witnesses**: Dirac's $\lambda = 1$ cases and explicit counterexamples
+   (`Fin 7`, `Fin 8`, `Fin 4`) proving necessity of $\kappa \ge 2$, the $\delta$ lower bound, and
+   $\overline{c} \ge \lambda - 1$.
+3. **Nikoghosyan (2009) Theorems 1 and 2**: proves Theorem 2
+   (`ExtCycle.IsLongest.mul_le_order_of_isVertexConnected`) by strong induction on $\lambda$
+   combining the unconditional regimes with `ExtCycle.IsLongest.mul_le_order_of_main_regime`, and
+   derives Theorem 1 (`ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected`),
+   `ExtCycle.IsLongest.isCDCycle_of_isVertexConnected`, and `vertexConnectivity` corollaries.
 -/
 
 public section
@@ -698,9 +675,659 @@ theorem not_forall_reverse_bound_without_cbar_bound :
 
 end SharpnessWitnesses
 
-/-! ### 4. Nikoghosyan's 2009 theorems (`megatheorem`) and corollaries -/
+/-! ### 4. Unconditional regimes of Nikoghosyan's Theorem 2 (under standard Lean axioms) -/
 
-section NikoghosyanMegatheorems
+section UnconditionalRegimes
+
+universe u
+
+/-- **Claim-II quadratic regime of Nikoghosyan's Theorem 2 (under standard Lean axioms)**:
+if `1 ≤ lam ≤ G.minDegree` and `t = (G.induce C.vertsᶜ).extCircumference` lies in
+`[lam - 1, G.minDegree - lam + 1]`, then `lam * (G.minDegree - lam + 2) ≤ C.order` with no
+connectivity hypothesis. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_extCircumference_le_sub
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
+    {C : G.ExtCycle} (hC : C.IsLongest)
+    (hcbar : lam - 1 ≤ (G.induce C.vertsᶜ).extCircumference)
+    (ht_le : (G.induce C.vertsᶜ).extCircumference ≤ G.minDegree - lam + 1) :
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  by_cases h1 : lam = 1
+  · subst h1
+    exact ExtCycle.IsLongest.minDegree_add_one_le_order_of_one hlam_le hC
+  · set t := (G.induce C.vertsᶜ).extCircumference
+    set δ := G.minDegree
+    have hclaim2 : (t + 1) * (δ - t + 1) ≤ C.order :=
+      ExtCycle.IsLongest.component_circumference_bound hC (by omega) (by omega)
+    have hquad : lam * (δ - lam + 2) ≤ (t + 1) * (δ - t + 1) := by
+      have h1z : ((δ - lam + 2 : ℕ) : ℤ) = (δ : ℤ) - lam + 2 := by omega
+      have h2z : ((δ - t + 1 : ℕ) : ℤ) = (δ : ℤ) - t + 1 := by omega
+      have hz : (lam : ℤ) * ((δ - lam + 2 : ℕ) : ℤ) ≤
+          ((t + 1 : ℕ) : ℤ) * ((δ - t + 1 : ℕ) : ℤ) := by
+        rw [h1z, h2z]
+        push_cast
+        have ht1 : (lam : ℤ) - 1 ≤ (t : ℤ) := by omega
+        have ht2 : (t : ℤ) ≤ (δ : ℤ) - lam + 1 := by omega
+        nlinarith
+      exact_mod_cast hz
+    exact hquad.trans hclaim2
+
+/-- **Unconditional `λ = 2` case of Nikoghosyan's Theorem 2 (under standard Lean axioms)**:
+in a `2`-vertex-connected finite simple graph with `2 ≤ G.minDegree`, any non-Hamiltonian longest
+extended cycle `C` (`1 ≤ (G.induce C.vertsᶜ).extCircumference`) satisfies
+`2 * G.minDegree ≤ C.order`, via Dirac's long-cycle theorem. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_isVertexConnected_two
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hδ2 : 2 ≤ G.minDegree) (hconn : G.IsVertexConnected 2)
+    {C : G.ExtCycle} (hC : C.IsLongest)
+    (hcbar : 1 ≤ (G.induce C.vertsᶜ).extCircumference) :
+    2 * G.minDegree ≤ C.order := by
+  classical
+  obtain ⟨w, c, hc, hmin⟩ :=
+    SimpleGraph.exists_isCycle_length_ge_min_of_isVertexConnected_two hconn hδ2
+      (fun v ↦ G.minDegree_le_degree v)
+  have hc_le : c.length ≤ C.order := by
+    have hle := (ExtCycle.isLongest_iff_forall_le C).mp hC (ExtCycle.cycle c hc)
+    simpa using hle
+  have hC_lt : C.order < Fintype.card V := by
+    have hne : Nonempty ↥(C.vertsᶜ : Set V) := by
+      by_contra hne
+      have : IsEmpty ↥(C.vertsᶜ : Set V) := not_nonempty_iff.mp hne
+      have h0 : (G.induce C.vertsᶜ).extCircumference = 0 :=
+        (extCircumference_eq_zero_iff (G.induce C.vertsᶜ)).mpr this
+      omega
+    have hS_pos : 0 < Fintype.card ↥(C.vertsᶜ : Set V) := Fintype.card_pos_iff.mpr hne
+    have hS_eq : Fintype.card ↥(C.vertsᶜ : Set V) = Fintype.card V - Fintype.card ↥C.verts :=
+      Fintype.card_subtype_compl (fun x : V ↦ x ∈ C.verts)
+    have hC_card : C.order = Fintype.card ↥C.verts := by
+      rw [C.order_eq_ncard_verts, Set.ncard_eq_toFinset_card']
+      exact (Fintype.card_of_subtype C.verts.toFinset (fun _ ↦ Set.mem_toFinset)).symm
+    have hle_n : Fintype.card ↥C.verts ≤ Fintype.card V := Fintype.card_subtype_le _
+    omega
+  omega
+
+/-- Stripping the last edge from a nonempty simple path `P : G.Walk a b` gives an adjacent
+predecessor `u` of `b` and a subpath `Q : G.Walk a u` avoiding `b` whose support is a subset of
+`P.support`. -/
+private lemma exists_prefix_adj_end_of_isPath {V : Type u} {G : SimpleGraph V}
+    {a b : V} (P : G.Walk a b) (hP : P.IsPath) (hab : a ≠ b) :
+    ∃ (u : V), G.Adj u b ∧ ∃ (Q : G.Walk a u),
+      Q.IsPath ∧ b ∉ Q.support ∧ (∀ z ∈ Q.support, z ∈ P.support) := by
+  cases hrev : P.reverse with
+  | nil => exact (hab rfl).elim
+  | @cons _ u _ hbu Qrev =>
+    have hrevP : (Walk.cons hbu Qrev).IsPath := by
+      rw [← hrev]
+      exact hP.reverse
+    have hnd := hrevP.support_nodup
+    rw [Walk.support_cons, List.nodup_cons] at hnd
+    have hQrev_path : Qrev.IsPath := hrevP.of_cons
+    refine ⟨u, hbu.symm, Qrev.reverse, hQrev_path.reverse, ?_, ?_⟩
+    · rw [Walk.support_reverse, List.mem_reverse]
+      exact hnd.1
+    · intro z hz
+      rw [Walk.support_reverse, List.mem_reverse] at hz
+      have hz' : z ∈ P.reverse.support := by
+        rw [hrev, Walk.support_cons]
+        exact List.mem_cons_of_mem b hz
+      rwa [Walk.support_reverse, List.mem_reverse] at hz'
+
+/-- **Set-to-Set Menger path-block lower bound**: if `c` is a longest simple cycle of length at
+least `lam ≥ 2` in a `lam`-vertex-connected finite graph `G`, and `AD ⊆ c.supportᶜ` has cardinality
+at least `lam` with every pair of distinct vertices connected by a simple path inside `AD` of length
+at least `q`, then `lam * (q + 2) ≤ c.length`. -/
+private theorem mul_le_length_of_exists_path_block
+    {V : Type u} [Finite V] {G : SimpleGraph V}
+    {v₀ : V} {c : G.Walk v₀ v₀} (hc : c.IsCycle)
+    (hc_max : ∀ (w : V) (c' : G.Walk w w), c'.IsCycle → c'.length ≤ c.length)
+    {lam q : ℕ} (hlam : 2 ≤ lam) (hconn : G.IsVertexConnected lam)
+    (hlam_c : lam ≤ c.length)
+    (AD : Finset V) (hAD_card : lam ≤ AD.card) (hAD_disj : ∀ x ∈ AD, x ∉ c.support)
+    (hAD_path : ∀ x ∈ AD, ∀ y ∈ AD, x ≠ y →
+      ∃ Q : G.Walk x y, Q.IsPath ∧ q ≤ Q.length ∧ ∀ z ∈ Q.support, z ∈ AD) :
+    lam * (q + 2) ≤ c.length := by
+  classical
+  let BC : Finset V := Finset.univ.image (cycleVert c)
+  have hBC_card : BC.card = c.length := by
+    rw [Finset.card_image_of_injective _ (cycleVert_injective hc), Finset.card_fin]
+  have hBC_mem : ∀ x : V, x ∈ BC ↔ x ∈ c.support := fun x ↦ by
+    constructor
+    · intro hx
+      obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hx
+      exact cycleVert_mem_support c k
+    · intro hx
+      obtain ⟨k, rfl⟩ := exists_cycleVert_eq hc hx
+      exact Finset.mem_image.mpr ⟨k, Finset.mem_univ _, rfl⟩
+  have hmenger_hyp : ∀ X : Finset V, #X < lam →
+      ∃ a ∈ AD, ∃ b ∈ BC, ∃ p : G.Walk a b, ∀ v ∈ p.support, v ∉ X := by
+    intro X hX
+    have hA_diff : (AD \ X).Nonempty := Finset.card_pos.mp (by
+      have := Finset.card_sdiff_add_card_inter AD X
+      have := Finset.card_le_card (Finset.inter_subset_right (s₁ := AD) (s₂ := X))
+      omega)
+    have hB_diff : (BC \ X).Nonempty := Finset.card_pos.mp (by
+      have := Finset.card_sdiff_add_card_inter BC X
+      have := Finset.card_le_card (Finset.inter_subset_right (s₁ := BC) (s₂ := X))
+      omega)
+    obtain ⟨a, ha⟩ := hA_diff
+    obtain ⟨b, hb⟩ := hB_diff
+    obtain ⟨haA, haX⟩ := Finset.mem_sdiff.mp ha
+    obtain ⟨hbB, hbX⟩ := Finset.mem_sdiff.mp hb
+    have hX_encard : (X : Set V).encard < lam := by
+      rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hX
+    have hpre := (G.isVertexConnected_iff.mp hconn).2 hX_encard
+    obtain ⟨w⟩ := hpre ⟨a, haX⟩ ⟨b, hbX⟩
+    refine ⟨a, haA, b, hbB, w.map (Embedding.induce _).toHom, fun v hv ↦ ?_⟩
+    have hv' : v ∈ List.map (Embedding.induce (G := G) (X : Set V)ᶜ).toHom w.support := by
+      rwa [← Walk.support_map]
+    obtain ⟨y, _, rfl⟩ := List.mem_map.mp hv'
+    exact y.2
+  obtain ⟨a, b, P, haA, hbB, hPpath, hPint, hPdisj⟩ :=
+    (SimpleGraph.forall_exists_walk_iff_exists_paths AD BC lam).mp hmenger_hyp
+  have hidx_ex : ∀ i : Fin lam, ∃ k : Fin c.length, cycleVert c k = b i :=
+    fun i ↦ exists_cycleVert_eq hc ((hBC_mem (b i)).mp (hbB i))
+  choose idx hidx using hidx_ex
+  have hidx_inj : Function.Injective idx := by
+    intro i j hij
+    by_contra hne
+    have hbeq : b i = b j := by rw [← hidx i, ← hidx j, hij]
+    have hmemj : b i ∈ (P j).support := by rw [hbeq]; exact (P j).end_mem_support
+    exact List.disjoint_left.mp (hPdisj hne) (P i).end_mem_support hmemj
+  let Kset : Finset (Fin c.length) := Finset.univ.image idx
+  have hK_card : Kset.card = lam := by
+    rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_fin]
+  let ks : List (Fin c.length) := Kset.sort (· ≤ ·)
+  have hks_len : ks.length = lam := by rw [Finset.length_sort, hK_card]
+  have hks_strict : ks.Pairwise (· < ·) :=
+    ((Finset.pairwise_sort Kset (· ≤ ·)).and (Finset.sort_nodup Kset (· ≤ ·))).imp
+      fun h ↦ lt_of_le_of_ne h.1 h.2
+  let kOrd : Fin lam → Fin c.length := fun r ↦ ks[r.val]'(by omega)
+  have hkOrd_strict : StrictMono kOrd := by
+    intro r₁ r₂ hr
+    exact List.pairwise_iff_getElem.mp hks_strict r₁.val r₂.val (by omega) (by omega) hr
+  have hkOrd_mem : ∀ r : Fin lam, ∃ i : Fin lam, idx i = kOrd r := by
+    intro r
+    have hmem : kOrd r ∈ Kset := (Finset.mem_sort (r := (· ≤ ·))).mp (List.getElem_mem _)
+    exact Finset.mem_image.mp hmem |> fun ⟨i, _, hi⟩ ↦ ⟨i, hi⟩
+  choose perm hperm using hkOrd_mem
+  have hperm_inj : Function.Injective perm := by
+    intro r₁ r₂ h
+    have heq : kOrd r₁ = kOrd r₂ := by rw [← hperm r₁, ← hperm r₂, h]
+    exact hkOrd_strict.injective heq
+  let nextR : Fin lam → Fin lam := fun r ↦ ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩
+  let gap : Fin lam → ℕ := fun r ↦
+    ((kOrd (nextR r)).val + c.length - (kOrd r).val) % c.length
+  have hgap_ge : ∀ r : Fin lam, q + 2 ≤ gap r := by
+    intro r
+    set i := perm r
+    set j := perm (nextR r)
+    have hr_ne : r ≠ nextR r := by
+      intro h
+      have hv : r.val = (r.val + 1) % lam := congrArg Fin.val h
+      by_cases hlast : r.val + 1 < lam
+      · rw [Nat.mod_eq_of_lt hlast] at hv; omega
+      · have : r.val + 1 = lam := by omega
+        rw [this, Nat.mod_self] at hv; omega
+    have hij : i ≠ j := fun h ↦ hr_ne (hperm_inj h)
+    have hab_i : a i ≠ b i := fun h ↦ hAD_disj (a i) (haA i) (h ▸ (hBC_mem _).mp (hbB i))
+    have hab_j : a j ≠ b j := fun h ↦ hAD_disj (a j) (haA j) (h ▸ (hBC_mem _).mp (hbB j))
+    obtain ⟨ui, hui_adj, Pi', hPi'_path, hbi_not, hPi'_sub⟩ :=
+      exists_prefix_adj_end_of_isPath (P i) (hPpath i) hab_i
+    obtain ⟨uj, huj_adj, Pj', hPj'_path, hbj_not, hPj'_sub⟩ :=
+      exists_prefix_adj_end_of_isPath (P j) (hPpath j) hab_j
+    have hai_ne_aj : a i ≠ a j := by
+      intro h
+      have hmemj : a i ∈ (P j).support := by rw [h]; exact (P j).start_mem_support
+      exact List.disjoint_left.mp (hPdisj hij) (P i).start_mem_support hmemj
+    obtain ⟨Q, hQpath, hQlen, hQsub⟩ := hAD_path (a i) (haA i) (a j) (haA j) hai_ne_aj
+    have hPi'_disj_AD : ∀ z ∈ Pi'.support, z ∈ AD → z = a i := by
+      intro z hz hzA
+      by_contra hne
+      have hzb : z ≠ b i := fun h ↦ hbi_not (h ▸ hz)
+      exact (hPint i z (hPi'_sub z hz) hne hzb).1 hzA
+    have hPj'_disj_AD : ∀ z ∈ Pj'.support, z ∈ AD → z = a j := by
+      intro z hz hzA
+      by_contra hne
+      have hzb : z ≠ b j := fun h ↦ hbj_not (h ▸ hz)
+      exact (hPint j z (hPj'_sub z hz) hne hzb).1 hzA
+    let R1 : G.Walk ui (a j) := Pi'.reverse.append Q
+    have hR1_path : R1.IsPath := by
+      rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
+      refine ⟨hPi'_path.reverse.support_nodup, hQpath.support_nodup.tail,
+        fun z hzi w hqw hzw ↦ ?_⟩
+      subst hzw
+      rw [Walk.support_reverse, List.mem_reverse] at hzi
+      have hza : z = a i := hPi'_disj_AD z hzi (hQsub z (List.mem_of_mem_tail hqw))
+      have hQ_eq : Q.support = a i :: Q.support.tail := by
+        have h := (List.cons_head_tail (Walk.support_ne_nil Q)).symm
+        rwa [Walk.head_support] at h
+      have hnd := hQpath.support_nodup
+      rw [hQ_eq, List.nodup_cons] at hnd
+      exact hnd.1 (hza ▸ hqw)
+    let R : G.Walk ui uj := R1.append Pj'
+    have hR_path : R.IsPath := by
+      rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
+      refine ⟨hR1_path.support_nodup, hPj'_path.support_nodup.tail,
+        fun z hz1 w hwj hzw ↦ ?_⟩
+      subst hzw
+      have hzj := List.mem_of_mem_tail hwj
+      rw [Walk.support_append, List.mem_append] at hz1
+      rcases hz1 with hzi | hzq
+      · rw [Walk.support_reverse, List.mem_reverse] at hzi
+        exact List.disjoint_left.mp (hPdisj hij) (hPi'_sub z hzi) (hPj'_sub z hzj)
+      · have hza : z = a j := hPj'_disj_AD z hzj (hQsub z (List.mem_of_mem_tail hzq))
+        have hPj_eq : Pj'.support = a j :: Pj'.support.tail := by
+          have h := (List.cons_head_tail (Walk.support_ne_nil Pj')).symm
+          rwa [Walk.head_support] at h
+        have hnd := hPj'_path.support_nodup
+        rw [hPj_eq, List.nodup_cons] at hnd
+        exact hnd.1 (hza ▸ hwj)
+    have hR_disj : ∀ z ∈ R.support, z ∉ c.support := by
+      intro z hz hzc
+      rw [Walk.support_append, List.mem_append] at hz
+      rcases hz with hz1 | hzj
+      · rw [Walk.support_append, List.mem_append] at hz1
+        rcases hz1 with hzi | hzq
+        · rw [Walk.support_reverse, List.mem_reverse] at hzi
+          have hzb : z ≠ b i := fun h ↦ hbi_not (h ▸ hzi)
+          by_cases hza : z = a i
+          · exact hAD_disj (a i) (haA i) (hza ▸ hzc)
+          · exact (hPint i z (hPi'_sub z hzi) hza hzb).2 ((hBC_mem z).mpr hzc)
+        · exact hAD_disj z (hQsub z (List.mem_of_mem_tail hzq)) hzc
+      · have hzj' := List.mem_of_mem_tail hzj
+        have hzb : z ≠ b j := fun h ↦ hbj_not (h ▸ hzj')
+        by_cases hza : z = a j
+        · exact hAD_disj (a j) (haA j) (hza ▸ hzc)
+        · exact (hPint j z (hPj'_sub z hzj') hza hzb).2 ((hBC_mem z).mpr hzc)
+    have hR_len : q ≤ R.length := by
+      simp only [R, R1, Walk.length_append, Walk.length_reverse]
+      omega
+    have hk_ne : kOrd r ≠ kOrd (nextR r) := fun h ↦ hr_ne (hkOrd_strict.injective h)
+    have hu_adj : G.Adj (cycleVert c (kOrd r)) ui := by
+      rw [← hperm r, hidx i]; exact hui_adj.symm
+    have hv_adj : G.Adj uj (cycleVert c (kOrd (nextR r))) := by
+      rw [← hperm (nextR r), hidx j]; exact huj_adj
+    have hfg := cycle_forward_gap_ge_of_external_path hc hc_max hk_ne hu_adj hv_adj R hR_path
+      hR_disj
+    dsimp only [gap]
+    omega
+  have hgap_sum : ∑ r : Fin lam, gap r = c.length := by
+    have hgap_eq : ∀ r : Fin lam, gap r =
+        if h : r.val + 1 < lam then (kOrd ⟨r.val + 1, h⟩).val - (kOrd r).val
+        else (kOrd ⟨0, by omega⟩).val + c.length - (kOrd r).val := by
+      intro r
+      dsimp only [gap, nextR]
+      split_ifs with h
+      · have hmod : (r.val + 1) % lam = r.val + 1 := Nat.mod_eq_of_lt h
+        have hlt : (kOrd r).val < (kOrd ⟨r.val + 1, h⟩).val :=
+          hkOrd_strict (show r < ⟨r.val + 1, h⟩ from Nat.lt_succ_self _)
+        have h2 : (kOrd ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩).val =
+            (kOrd ⟨r.val + 1, h⟩).val := by
+          congr 2; exact Fin.ext hmod
+        rw [h2]
+        have hlen := (kOrd ⟨r.val + 1, h⟩).isLt
+        have : (kOrd ⟨r.val + 1, h⟩).val + c.length - (kOrd r).val =
+            ((kOrd ⟨r.val + 1, h⟩).val - (kOrd r).val) + c.length := by omega
+        rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+      · have hlast : r.val + 1 = lam := by omega
+        have h2 : (kOrd ⟨(r.val + 1) % lam, Nat.mod_lt _ (by omega)⟩).val =
+            (kOrd ⟨0, by omega⟩).val := by
+          congr 2; exact Fin.ext (by simp [hlast])
+        rw [h2]
+        have h0lt : (kOrd ⟨0, by omega⟩).val < (kOrd r).val :=
+          hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < r by
+            change 0 < r.val; omega)
+        have hlen := (kOrd r).isLt
+        exact Nat.mod_eq_of_lt (by omega)
+    have htele : ∀ m (hm : m < lam),
+        ∑ r ∈ Finset.univ.filter (fun r : Fin lam ↦ r.val < m), gap r =
+          (kOrd ⟨m, hm⟩).val - (kOrd ⟨0, by omega⟩).val := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        simp
+      | succ m ih =>
+        intro hm
+        have hm_lt : m < lam := by omega
+        have hfilt : Finset.univ.filter (fun r : Fin lam ↦ r.val < m + 1) =
+            insert ⟨m, hm_lt⟩ (Finset.univ.filter (fun r : Fin lam ↦ r.val < m)) := by
+          ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+          constructor
+          · intro h
+            by_cases heq : r.val = m
+            · left; exact Fin.ext heq
+            · right; omega
+          · rintro (rfl | h)
+            · change m < m + 1; omega
+            · omega
+        rw [hfilt, Finset.sum_insert (by simp)]
+        rw [ih hm_lt, hgap_eq ⟨m, hm_lt⟩]
+        have hcond : (⟨m, hm_lt⟩ : Fin lam).val + 1 < lam := hm
+        rw [dite_eq_left hcond]
+        have h0le : (kOrd ⟨0, by omega⟩).val ≤ (kOrd ⟨m, hm_lt⟩).val := by
+          by_cases hm0 : m = 0
+          · subst hm0; exact le_rfl
+          · exact le_of_lt (hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < ⟨m, hm_lt⟩ by
+              change 0 < m; omega))
+        have hmlt : (kOrd ⟨m, hm_lt⟩).val < (kOrd ⟨m + 1, hm⟩).val :=
+          hkOrd_strict (show (⟨m, hm_lt⟩ : Fin lam) < ⟨m + 1, hm⟩ from Nat.lt_succ_self _)
+        have hkeq : (kOrd ⟨(⟨m, hm_lt⟩ : Fin lam).val + 1, hcond⟩).val =
+            (kOrd ⟨m + 1, hm⟩).val := rfl
+        rw [hkeq]
+        omega
+    have huniv : (Finset.univ : Finset (Fin lam)) =
+        insert ⟨lam - 1, by omega⟩
+          (Finset.univ.filter (fun r : Fin lam ↦ r.val < lam - 1)) := by
+      ext r; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and,
+        true_iff]
+      by_cases heq : r.val = lam - 1
+      · left; exact Fin.ext heq
+      · right; omega
+    have hnot : ¬ ((⟨lam - 1, by omega⟩ : Fin lam).val + 1 < lam) := by
+      change ¬ (lam - 1 + 1 < lam); omega
+    rw [huniv, Finset.sum_insert (by simp), htele (lam - 1) (by omega),
+      hgap_eq ⟨lam - 1, by omega⟩, dite_eq_right hnot]
+    have h0lt : (kOrd ⟨0, by omega⟩).val < (kOrd ⟨lam - 1, by omega⟩).val :=
+      hkOrd_strict (show (⟨0, by omega⟩ : Fin lam) < ⟨lam - 1, by omega⟩ by
+        change 0 < lam - 1; omega)
+    have hlen := (kOrd ⟨lam - 1, by omega⟩).isLt
+    omega
+  have hsum_ge : lam * (q + 2) ≤ ∑ r : Fin lam, gap r := by
+    calc lam * (q + 2) = ∑ _r : Fin lam, (q + 2) := by simp
+      _ ≤ ∑ r : Fin lam, gap r := Finset.sum_le_sum (fun r _ ↦ hgap_ge r)
+  rw [← hgap_sum]
+  exact hsum_ge
+
+/-- **Set-to-Set Menger regime of Nikoghosyan's Theorem 2 (under standard Lean axioms)**:
+if `2 ≤ lam ≤ G.minDegree`, `G` is `lam`-vertex-connected, `C` is a longest extended cycle, and
+`t = (G.induce C.vertsᶜ).extCircumference` satisfies `lam ≤ t` and
+`2 * (G.minDegree - lam) ≤ t + 1`, then `lam * (G.minDegree - lam + 2) ≤ C.order`. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_two_mul_sub_le_extCircumference
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    {lam : ℕ} (hlam : 2 ≤ lam) (hlam_le : lam ≤ G.minDegree)
+    (hconn : G.IsVertexConnected lam)
+    {C : G.ExtCycle} (hC : C.IsLongest)
+    (hlam_t : lam ≤ (G.induce C.vertsᶜ).extCircumference)
+    (h2q : 2 * (G.minDegree - lam) ≤ (G.induce C.vertsᶜ).extCircumference + 1) :
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  classical
+  set H := G.induce C.vertsᶜ
+  set t := H.extCircumference
+  set δ := G.minDegree
+  set q := δ - lam
+  have hC_eq : C.order = G.extCircumference := C.isLongest_iff.mp hC
+  have hdirac : δ + 1 ≤ C.order := by
+    rw [hC_eq]
+    exact G.minDegree_add_one_le_extCircumference_of_one_le (by omega)
+  have hC_ge3 : 3 ≤ C.order := by omega
+  cases hC_def : C with
+  | vertex v => rw [hC_def, ExtCycle.order_vertex] at hC_ge3; omega
+  | edge h => rw [hC_def, ExtCycle.order_edge] at hC_ge3; omega
+  | @cycle v₀ c hc =>
+    subst hC_def
+    have hC_order : (ExtCycle.cycle c hc).order = c.length := ExtCycle.order_cycle c hc
+    have hC_verts : ∀ x : V, x ∈ (ExtCycle.cycle c hc).verts ↔ x ∈ c.support := fun x ↦ by
+      rw [ExtCycle.verts_cycle]; exact c.mem_verts_toSubgraph
+    have hc_max : ∀ (w : V) (c' : G.Walk w w), c'.IsCycle → c'.length ≤ c.length := by
+      intro w c' hc'
+      have hle := (ExtCycle.isLongest_iff_forall_le _).mp hC (ExtCycle.cycle c' hc')
+      simpa using hle
+    have hH_ne : Nonempty ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) := by
+      by_contra hne
+      have : IsEmpty ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) := not_nonempty_iff.mp hne
+      have h0 : H.extCircumference = 0 := (extCircumference_eq_zero_iff H).mpr this
+      omega
+    have : Nonempty ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) := hH_ne
+    -- Extract a vertex set `AD ⊆ C.vertsᶜ` of card `t ≥ lam` with internal paths of length ≥ `q`.
+    have hAD_exists : ∃ AD : Finset V, lam ≤ AD.card ∧ (∀ x ∈ AD, x ∉ c.support) ∧
+        ∀ x ∈ AD, ∀ y ∈ AD, x ≠ y →
+          ∃ Q : G.Walk x y, Q.IsPath ∧ q ≤ Q.length ∧ ∀ z ∈ Q.support, z ∈ AD := by
+      by_cases ht2 : t = 2
+      · obtain ⟨u, v, huv⟩ : ∃ u v : ↥((ExtCycle.cycle c hc).vertsᶜ), H.Adj u v := by
+          have hex : H.HasExtCycleOfLength 2 := by
+            rw [← ht2]; exact exists_extCycle_order_eq_extCircumference H
+          rw [hasExtCycleOfLength_iff] at hex
+          obtain ⟨D, hDlen⟩ := hex
+          cases D with
+          | vertex _ => simp at hDlen
+          | @edge u v huv => exact ⟨u, v, huv⟩
+          | cycle p hp => have := hp.three_le_length; simp at hDlen; omega
+        have huv_ne : u.1 ≠ v.1 := fun h ↦ huv.ne (Subtype.ext h)
+        refine ⟨{u.1, v.1}, ?_, ?_, ?_⟩
+        · rw [Finset.card_pair huv_ne]; omega
+        · intro x hx
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+          rcases hx with rfl | rfl
+          · exact fun h ↦ u.2 ((hC_verts _).mpr h)
+          · exact fun h ↦ v.2 ((hC_verts _).mpr h)
+        · intro x hx y hy hxy
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
+          have huvG : G.Adj u.1 v.1 := huv
+          rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
+          · exact (hxy rfl).elim
+          · refine ⟨Walk.cons huvG .nil, Walk.IsPath.cons Walk.IsPath.nil (by simp [huv_ne]),
+              by change q ≤ 1; omega, fun z hz ↦ ?_⟩
+            change z ∈ ([u.1, v.1] : List V) at hz
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+            simp only [Finset.mem_insert, Finset.mem_singleton]
+            exact hz
+          · refine ⟨Walk.cons huvG.symm .nil,
+              Walk.IsPath.cons Walk.IsPath.nil (by simp [huv_ne.symm]),
+              by change q ≤ 1; omega, fun z hz ↦ ?_⟩
+            change z ∈ ([v.1, u.1] : List V) at hz
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+            simp only [Finset.mem_insert, Finset.mem_singleton]
+            exact hz.symm
+          · exact (hxy rfl).elim
+      · have ht3 : 3 ≤ t := by omega
+        obtain ⟨w₀, D, hD, hDlen⟩ := (hasExtCycleOfLength_iff_hasCycleOfLength ht3).mp
+          (exists_extCycle_order_eq_extCircumference H)
+        let fH : H →g G := (Embedding.induce _).toHom
+        let DG : G.Walk (fH w₀) (fH w₀) := D.map fH
+        have hDG_cyc : DG.IsCycle := hD.map Subtype.val_injective
+        have hDG_len : DG.length = t := by dsimp only [DG]; rw [Walk.length_map, hDlen]
+        let AD : Finset V := Finset.univ.image (cycleVert DG)
+        have hAD_card : AD.card = t := by
+          rw [Finset.card_image_of_injective _ (cycleVert_injective hDG_cyc),
+            Finset.card_fin, hDG_len]
+        have hAD_disj : ∀ x ∈ AD, x ∉ c.support := by
+          intro x hx
+          obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hx
+          have hmem : cycleVert DG k ∈ DG.support := cycleVert_mem_support DG k
+          dsimp only [DG] at hmem
+          rw [Walk.support_map, List.mem_map] at hmem
+          obtain ⟨y, _, hy⟩ := hmem
+          rw [← hy]
+          exact fun h ↦ y.2 ((hC_verts y.1).mpr h)
+        refine ⟨AD, by omega, hAD_disj, ?_⟩
+        intro x hx y hy hxy
+        obtain ⟨ix, _, rfl⟩ := Finset.mem_image.mp hx
+        obtain ⟨iy, _, rfl⟩ := Finset.mem_image.mp hy
+        have hixy : ix ≠ iy := fun h ↦ hxy (congrArg (cycleVert DG) h)
+        let d1 : ℕ := (iy.val + DG.length - ix.val) % DG.length
+        let d2 : ℕ := (ix.val + DG.length - iy.val) % DG.length
+        have hd1_lt : d1 < DG.length := Nat.mod_lt _ (by omega)
+        have hd2_lt : d2 < DG.length := Nat.mod_lt _ (by omega)
+        have hd_sum : d1 + d2 = DG.length := by
+          have hne : ix.val ≠ iy.val := fun h ↦ hixy (Fin.ext h)
+          have hxlt := ix.isLt
+          have hylt := iy.isLt
+          by_cases hlt : ix.val < iy.val
+          · have h1 : d1 = iy.val - ix.val := by
+              dsimp [d1]
+              have : iy.val + DG.length - ix.val = (iy.val - ix.val) + DG.length := by omega
+              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+            have h2 : d2 = ix.val + DG.length - iy.val := by
+              dsimp [d2]
+              exact Nat.mod_eq_of_lt (by omega)
+            omega
+          · have h1 : d1 = iy.val + DG.length - ix.val := by
+              dsimp [d1]
+              exact Nat.mod_eq_of_lt (by omega)
+            have h2 : d2 = ix.val - iy.val := by
+              dsimp [d2]
+              have : ix.val + DG.length - iy.val = (ix.val - iy.val) + DG.length := by omega
+              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+            omega
+        by_cases h12 : d2 ≤ d1
+        · obtain ⟨Q, hQpath, hQlen, hQsupp⟩ := exists_cycle_arc_path hDG_cyc ix d1 hd1_lt
+          have hend : (⟨(ix.val + d1) % DG.length, Nat.mod_lt _ (by omega)⟩ : Fin DG.length) =
+              iy := by
+            ext
+            dsimp [d1]
+            have hxlt := ix.isLt
+            have hylt := iy.isLt
+            rw [Nat.add_mod_mod]
+            have : ix.val + (iy.val + DG.length - ix.val) = iy.val + DG.length := by omega
+            rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt hylt]
+          have hQcopy : (Q.copy rfl (congrArg (cycleVert DG) hend)).IsPath := by
+            rw [Walk.isPath_def, Walk.support_copy]; exact hQpath.support_nodup
+          refine ⟨Q.copy rfl (congrArg (cycleVert DG) hend), hQcopy, ?_, ?_⟩
+          · rw [Walk.length_copy, hQlen]; omega
+          · intro z hz
+            rw [Walk.support_copy] at hz
+            obtain ⟨s, _, rfl⟩ := hQsupp z hz
+            exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
+        · obtain ⟨Q, hQpath, hQlen, hQsupp⟩ := exists_cycle_arc_path hDG_cyc iy d2 hd2_lt
+          have hend : (⟨(iy.val + d2) % DG.length, Nat.mod_lt _ (by omega)⟩ : Fin DG.length) =
+              ix := by
+            ext
+            dsimp [d2]
+            have hxlt := ix.isLt
+            have hylt := iy.isLt
+            rw [Nat.add_mod_mod]
+            have : iy.val + (ix.val + DG.length - iy.val) = ix.val + DG.length := by omega
+            rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt hxlt]
+          have hQcopy : (Q.copy rfl (congrArg (cycleVert DG) hend)).IsPath := by
+            rw [Walk.isPath_def, Walk.support_copy]; exact hQpath.support_nodup
+          refine ⟨(Q.copy rfl (congrArg (cycleVert DG) hend)).reverse, hQcopy.reverse, ?_, ?_⟩
+          · rw [Walk.length_reverse, Walk.length_copy, hQlen]; omega
+          · intro z hz
+            rw [Walk.support_reverse, List.mem_reverse, Walk.support_copy] at hz
+            obtain ⟨s, _, rfl⟩ := hQsupp z hz
+            exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
+    obtain ⟨AD, hAD_card, hAD_disj, hAD_path⟩ := hAD_exists
+    rw [hC_order]
+    exact mul_le_length_of_exists_path_block hc hc_max hlam hconn (by omega)
+      AD hAD_card hAD_disj hAD_path
+
+/-- **Lemma A (heavy 2-connected block regime of Nikoghosyan's Theorem 2, under standard Lean
+axioms)**: if `2 ≤ lam ≤ G.minDegree` with `2 ≤ G.minDegree - lam`, `G` is `lam`-vertex-connected,
+`C` is a longest extended cycle with `(G.induce C.vertsᶜ).extCircumference ≤ 2 * (G.minDegree - lam)
+- 2`, and `G - C` contains a `2`-vertex-connected induced block `B = G.induce S` on at least `lam`
+vertices in which every vertex except at most one `c₀` has degree at least `G.minDegree - lam`
+inside `B`, then `lam * (G.minDegree - lam + 2) ≤ C.order`. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_exists_block_except_one_ge_sub
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    {lam : ℕ} (hlam : 2 ≤ lam) (hlam_le : lam ≤ G.minDegree)
+    (hq2 : 2 ≤ G.minDegree - lam)
+    (hconn : G.IsVertexConnected lam)
+    {C : G.ExtCycle} (hC : C.IsLongest)
+    (ht_le : (G.induce C.vertsᶜ).extCircumference ≤ 2 * (G.minDegree - lam) - 2)
+    (S : Finset V) (hS_disj : ∀ x ∈ S, x ∉ C.verts) (hS_card : lam ≤ S.card)
+    (hB_2conn : (G.induce (S : Set V)).IsVertexConnected 2)
+    (c₀ : ↥(S : Set V))
+    (hdeg : ∀ v : ↥(S : Set V), v ≠ c₀ →
+      G.minDegree - lam ≤ (G.induce (S : Set V)).degree v) :
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  classical
+  set δ := G.minDegree
+  set q := δ - lam
+  have hC_eq : C.order = G.extCircumference := C.isLongest_iff.mp hC
+  have hdirac : δ + 1 ≤ C.order := by
+    rw [hC_eq]
+    exact G.minDegree_add_one_le_extCircumference_of_one_le (by omega)
+  have hC_ge3 : 3 ≤ C.order := by omega
+  cases hC_def : C with
+  | vertex v => rw [hC_def, ExtCycle.order_vertex] at hC_ge3; omega
+  | edge h => rw [hC_def, ExtCycle.order_edge] at hC_ge3; omega
+  | @cycle v₀ c hc =>
+    subst hC_def
+    have hC_order : (ExtCycle.cycle c hc).order = c.length := ExtCycle.order_cycle c hc
+    have hC_verts : ∀ x : V, x ∈ (ExtCycle.cycle c hc).verts ↔ x ∈ c.support := fun x ↦ by
+      rw [ExtCycle.verts_cycle]; exact c.mem_verts_toSubgraph
+    have hc_max : ∀ (w : V) (c' : G.Walk w w), c'.IsCycle → c'.length ≤ c.length := by
+      intro w c' hc'
+      have hle := (ExtCycle.isLongest_iff_forall_le _).mp hC (ExtCycle.cycle c' hc')
+      simpa using hle
+    let B := G.induce (S : Set V)
+    -- Every cycle in `B` embeds into `G - C`, so `B` has no cycle longer than `2 * q - 2`.
+    obtain ⟨wB, cB, hcB, hminB⟩ :=
+      SimpleGraph.exists_isCycle_length_ge_min_of_isVertexConnected_two_except_one
+        (G := B) hB_2conn c₀ hq2 hdeg
+    let fBH : B →g G.induce ((ExtCycle.cycle c hc).vertsᶜ : Set V) :=
+      { toFun := fun x ↦ ⟨x.1, hS_disj x.1 x.2⟩
+        map_rel' := fun h ↦ h }
+    have hfBH_inj : Function.Injective fBH := fun _ _ h ↦
+      Subtype.ext (congrArg (fun z : ↥((ExtCycle.cycle c hc).vertsᶜ : Set V) ↦ z.1) h)
+    have hcB_le :
+        cB.length ≤ (G.induce ((ExtCycle.cycle c hc).vertsᶜ : Set V)).extCircumference := by
+      let cH := cB.map fBH
+      have hcH : cH.IsCycle := hcB.map hfBH_inj
+      have h1 := (ExtCycle.cycle cH hcH).order_le_extCircumference
+      rw [ExtCycle.order_cycle] at h1
+      have hlen : cH.length = cB.length := Walk.length_map fBH cB
+      omega
+    have hB_small : Fintype.card ↥(S : Set V) ≤ 2 * q - 2 := by omega
+    have hS_path : ∀ x ∈ S, ∀ y ∈ S, x ≠ y →
+        ∃ Q : G.Walk x y, Q.IsPath ∧ q ≤ Q.length ∧ ∀ z ∈ Q.support, z ∈ S := by
+      intro x hx y hy hxy
+      have hxy' : (⟨x, hx⟩ : ↥(S : Set V)) ≠ ⟨y, hy⟩ := fun h ↦ hxy (congrArg Subtype.val h)
+      obtain ⟨PB, hPB_path, hPB_len⟩ :=
+        exists_isPath_length_ge_of_isVertexConnected_two_except_one_small
+          (G := B) hB_2conn c₀ hq2 hB_small hdeg hxy'
+      let fBG : B →g G := (Embedding.induce (G := G) (S : Set V)).toHom
+      let PG : G.Walk (fBG ⟨x, hx⟩) (fBG ⟨y, hy⟩) := PB.map fBG
+      have hPG_path : PG.IsPath := hPB_path.map Subtype.val_injective
+      have hPG_len : PG.length = PB.length := Walk.length_map fBG PB
+      let PGc : G.Walk x y := PG.copy (rfl : fBG ⟨x, hx⟩ = x) (rfl : fBG ⟨y, hy⟩ = y)
+      have hPG_copy_supp : PGc.support = PG.support := Walk.support_copy PG _ _
+      have hPG_copy_path : PGc.IsPath := by
+        rw [Walk.isPath_def, hPG_copy_supp]; exact hPG_path.support_nodup
+      have hPG_copy_len : PGc.length = PB.length := (Walk.length_copy PG _ _).trans hPG_len
+      refine ⟨PGc, hPG_copy_path, hPG_copy_len ▸ hPB_len, fun z hz ↦ ?_⟩
+      rw [hPG_copy_supp, Walk.support_map] at hz
+      obtain ⟨y', _, rfl⟩ := List.mem_map.mp hz
+      exact y'.2
+    rw [hC_order]
+    exact mul_le_length_of_exists_path_block hc hc_max hlam hconn (by omega)
+      S hS_card (fun x hx hxc ↦ hS_disj x hx ((hC_verts x).mpr hxc)) hS_path
+
+/-- **Duality reduction for Nikoghosyan's Theorem 2 (under standard Lean axioms)**:
+if `G.minDegree - lam + 2 < lam` and `G.minDegree - lam + 2 ≤ (G.induce C.vertsᶜ).extCircumference`,
+then `mu := G.minDegree - lam + 2` satisfies `2 ≤ mu < lam`, `mu ≤ G.minDegree`,
+`G.IsVertexConnected mu`, `mu - 1 ≤ (G.induce C.vertsᶜ).extCircumference`, and
+`lam * (G.minDegree - lam + 2) = mu * (G.minDegree - mu + 2)`. -/
+theorem ExtCycle.IsLongest.mul_le_order_of_duality
+    {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    {lam : ℕ} (hlam_le : lam ≤ G.minDegree)
+    (hconn : G.IsVertexConnected lam)
+    {C : G.ExtCycle}
+    (hdual : G.minDegree - lam + 2 < lam)
+    (ht : G.minDegree - lam + 2 ≤ (G.induce C.vertsᶜ).extCircumference)
+    (hstep : ∀ mu : ℕ, 2 ≤ mu → mu < lam → mu ≤ G.minDegree → G.IsVertexConnected mu →
+      mu - 1 ≤ (G.induce C.vertsᶜ).extCircumference →
+      mu * (G.minDegree - mu + 2) ≤ C.order) :
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  set mu := G.minDegree - lam + 2
+  have hmu_le_lam : (mu : ℕ∞) ≤ (lam : ℕ∞) := by exact_mod_cast le_of_lt hdual
+  have hconn_mu : G.IsVertexConnected mu := by
+    rw [SimpleGraph.isVertexConnected_iff] at hconn ⊢
+    refine ⟨le_trans (add_le_add hmu_le_lam le_rfl) hconn.1,
+      fun s hs ↦ hconn.2 (lt_of_lt_of_le hs hmu_le_lam)⟩
+  have hres := hstep mu (by omega) hdual (by omega) hconn_mu (by omega)
+  have heq : lam * (G.minDegree - lam + 2) = mu * (G.minDegree - mu + 2) := by
+    have h1 : G.minDegree - mu + 2 = lam := by omega
+    rw [h1, Nat.mul_comm]
+  rw [heq]
+  exact hres
+
+end UnconditionalRegimes
+
+/-! ### 5. Nikoghosyan's 2009 theorems and corollaries -/
+
+section NikoghosyanTheorems
 
 universe u
 
@@ -711,17 +1338,52 @@ $|C| \ge \lambda(\delta(G) - \lambda + 2)$.
 
 *Citation*: Zh. G. Nikoghosyan, *Dirac-type generalizations concerning large cycles in graphs*,
 Discrete Mathematics **309** (2009), 1925–1930, Theorem 2. -/
-megatheorem ExtCycle.IsLongest.mul_le_order_of_isVertexConnected
+theorem ExtCycle.IsLongest.mul_le_order_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
     (hconn : G.IsVertexConnected lam)
     {C : G.ExtCycle} (hC : C.IsLongest)
     (hcbar : lam - 1 ≤ (G.induce C.vertsᶜ).extCircumference) :
-    lam * (G.minDegree - lam + 2) ≤ C.order
+    lam * (G.minDegree - lam + 2) ≤ C.order := by
+  classical
+  induction lam using Nat.strongRecOn generalizing C with
+  | ind lam ih =>
+    by_cases h1 : lam = 1
+    · subst h1; exact ExtCycle.IsLongest.minDegree_add_one_le_order_of_one hlam_le hC
+    by_cases h2 : lam = 2
+    · subst h2
+      rw [Nat.sub_add_cancel hlam_le]
+      exact ExtCycle.IsLongest.mul_le_order_of_isVertexConnected_two hlam_le hconn hC hcbar
+    by_cases ht_le : (G.induce C.vertsᶜ).extCircumference ≤ G.minDegree - lam + 1
+    · exact ExtCycle.IsLongest.mul_le_order_of_extCircumference_le_sub hlam hlam_le hC hcbar ht_le
+    by_cases hdual : G.minDegree - lam + 2 < lam
+    · exact ExtCycle.IsLongest.mul_le_order_of_duality hlam_le hconn hdual (by omega)
+        (fun mu _ hmu_lt hmu_le hconn_mu hmu_t ↦
+          ih mu hmu_lt (by omega) hmu_le hconn_mu hC hmu_t)
+    by_cases h2q : 2 * (G.minDegree - lam) ≤ (G.induce C.vertsᶜ).extCircumference + 1
+    · exact ExtCycle.IsLongest.mul_le_order_of_two_mul_sub_le_extCircumference
+        (by omega) hlam_le hconn hC (by omega) h2q
+    exact ExtCycle.IsLongest.mul_le_order_of_main_regime (by omega) hlam_le hC
+      (by omega) (by omega) (by omega) (by omega)
+      (fun S hS_disj hS_card hS_2conn c₀ hS_deg ↦
+        ExtCycle.IsLongest.mul_le_order_of_exists_block_except_one_ge_sub
+          (by omega) hlam_le (by omega) hconn hC (by omega) S hS_disj hS_card hS_2conn c₀ hS_deg)
+      (fun {v₀} {c} hc hcmax A hA_card hA_disj hA_path ↦ by
+        have hlam_c : lam ≤ c.length := by
+          have hdirac : G.minDegree + 1 ≤ C.order := by
+            rw [C.isLongest_iff.mp hC]
+            exact G.minDegree_add_one_le_extCircumference_of_one_le (by omega)
+          cases C with
+          | vertex _ => simp at hdirac; omega
+          | edge _ => simp at hdirac; omega
+          | cycle c0 hc0 =>
+            have hle := hcmax _ c0 hc0
+            simp only [ExtCycle.order_cycle] at hdirac; omega
+        exact mul_le_length_of_exists_path_block hc hcmax (by omega) hconn hlam_c A hA_card
+          (fun x hx hxc ↦ hA_disj x hx hxc) hA_path)
 
 /-- Numerical vertex-connectivity (`(lam : ℕ∞) ≤ G.vertexConnectivity`) form of Nikoghosyan's
 Theorem 2. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.mul_le_order_of_le_vertexConnectivity
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -734,7 +1396,6 @@ theorem ExtCycle.IsLongest.mul_le_order_of_le_vertexConnectivity
   exact ExtCycle.IsLongest.mul_le_order_of_isVertexConnected hlam hlam_le hconn hC hcbar
 
 /-- Extended-circumference formulation of Nikoghosyan's Theorem 2. -/
-@[megatheorem_corollary]
 theorem mul_minDegree_sub_add_two_le_extCircumference_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -755,7 +1416,6 @@ unconditional component-circumference lower bound (`component_circumference_boun
 
 *Citation*: Zh. G. Nikoghosyan, *Dirac-type generalizations concerning large cycles in graphs*,
 Discrete Mathematics **309** (2009), 1925–1930, Theorem 1. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -806,7 +1466,6 @@ theorem ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected
 
 /-- Under the hypotheses of Nikoghosyan's Theorem 1, every longest extended cycle `C` is a
 $\mathrm{CD}_\lambda$-cycle. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.isCDCycle_of_isVertexConnected
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -819,7 +1478,6 @@ theorem ExtCycle.IsLongest.isCDCycle_of_isVertexConnected
 
 /-- Numerical vertex-connectivity (`(lam : ℕ∞) ≤ G.vertexConnectivity`) form of Nikoghosyan's
 Theorem 1. -/
-@[megatheorem_corollary]
 theorem ExtCycle.IsLongest.extCircumference_delete_le_of_le_vertexConnectivity
     {V : Type u} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     {lam : ℕ} (hlam : 1 ≤ lam) (hlam_le : lam ≤ G.minDegree)
@@ -831,6 +1489,6 @@ theorem ExtCycle.IsLongest.extCircumference_delete_le_of_le_vertexConnectivity
   have hconn : G.IsVertexConnected lam := (isVertexConnected_iff_le_vertexConnectivity lam).mpr hκ
   exact ExtCycle.IsLongest.extCircumference_delete_le_of_isVertexConnected hlam hlam_le hconn hδ hC
 
-end NikoghosyanMegatheorems
+end NikoghosyanTheorems
 
 end PaperLib.SimpleGraph
