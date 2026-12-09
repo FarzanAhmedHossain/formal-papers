@@ -14,9 +14,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.NEW_PAT }}
         run: |
-          existing=$(gh pr list --repo google-deepmind/formal-papers --head paperlib/laver-bqo --state open --json url --jq '.[0].url')
+          existing=$(gh pr list --repo google-deepmind/formal-papers --head paperlib/aronszajn-countryman --state open --json url --jq '.[0].url')
           if [ -n "$existing" ]; then echo "PR already open: $existing"; exit 0; fi
           gh pr create --repo google-deepmind/formal-papers \
-            --base main --head FarzanAhmedHossain:paperlib/laver-bqo --draft \
-            --title "PaperLib: Laver's theorem (σ-scattered linear orders are bqo) and Fraïssé's conjecture" \
+            --base main --head FarzanAhmedHossain:paperlib/aronszajn-countryman --draft \
+            --title "PaperLib: Countryman lines, Moore's line η_C, and their set-theoretic megatheorems" \
             --body-file pr_body.md
