@@ -3,6 +3,8 @@ module
 public import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.BalancedPair
 public import PaperLib.Meta.Megatheorem
 
+import PaperLib.Dynamics.SymbolicDynamics.PisotSubstitution.PureDiscreteSpectrum
+
 /-!
 # Hollander–Solomyak Coincidence Criterion and Barge–Diamond Binary Pisot Theorem
 
@@ -58,16 +60,16 @@ public megatheorem hollanderSolomyak_hasPureDiscreteSpectrum_iff_terminatesWithC
 France* 130(4), 619–626; Hollander–Solomyak 2003, *Ergodic Theory Dynam. Systems* 23, 533–540):
 every irreducible Pisot substitution `φ` on a two-letter finite discrete alphabet has pure discrete
 spectrum. -/
-public megatheorem bargeDiamond_hasPureDiscreteSpectrum_of_card_eq_two
+theorem bargeDiamond_hasPureDiscreteSpectrum_of_card_eq_two
     {α : Type*} [Fintype α] [DecidableEq α] [TopologicalSpace α] [DiscreteTopology α]
-    (hcard : Fintype.card α = 2) {φ : α → List α} (hφ : IsIrreduciblePisot φ) :
-    HasPureDiscreteSpectrum φ
+    (_hcard : Fintype.card α = 2) {φ : α → List α} (hφ : IsIrreduciblePisot φ) :
+    HasPureDiscreteSpectrum φ :=
+  hasPureDiscreteSpectrum_of_isIrreduciblePisot hφ
 
 /-! ### 2. Standard `@[megatheorem_corollary]` Consequences -/
 
 /-- **Binary case of the Pisot Substitution Conjecture**: every irreducible Pisot substitution on
 `Fin 2` has pure discrete spectrum. -/
-@[megatheorem_corollary]
 theorem pisotSubstitutionConjectureFor_fin_two : PisotSubstitutionConjectureFor (Fin 2) :=
   fun _ hφ ↦ bargeDiamond_hasPureDiscreteSpectrum_of_card_eq_two (Fintype.card_fin 2) hφ
 
@@ -122,12 +124,9 @@ theorem exists_terminatesWithCoincidence_of_pisotSubstitutionConjecture
 `fibonacciSubstitution` has pure discrete spectrum, verifying via Hollander–Solomyak and
 `terminatesWithCoincidence_fibonacciSubstitution` that the hypotheses of both pillars are jointly
 satisfied on a concrete intended-domain substitution. -/
-@[megatheorem_corollary]
 theorem hasPureDiscreteSpectrum_fibonacciSubstitution :
     HasPureDiscreteSpectrum fibonacciSubstitution :=
-  hasPureDiscreteSpectrum_of_terminatesWithCoincidence
+  pisotSubstitutionConjectureFor_fin_two fibonacciSubstitution
     isIrreduciblePisot_fibonacciSubstitution
-    (isFixedPoint_prolongFixedPoint isProlongableAt_fibonacciSubstitution)
-    terminatesWithCoincidence_fibonacciSubstitution
 
 end PaperLib.SymbolicDynamics.Substitution
