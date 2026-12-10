@@ -39,7 +39,7 @@ Why they are hypotheses:
 
 - [x] `lake build` of all 20 modules is clean: zero `sorry`, zero warnings (`warningAsError = true`).
 - [x] `lake exe runLinter --no-build` ("Linting passed") and `lake exe module-system` pass on all modules.
-- [x] `lake exe axioms --root Papers`: `audited 694 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s)`. `status.axioms` is machine-stamped.
+- [x] `lake exe axioms --root Papers`: `audited 694 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s)`. `status.axioms` is omitted from `formalization.yaml` (stamped at release).
 - [x] For work PRs:
   - `formalization_yaml.py validate` reports OK.
   - `pre_commit.py --audit-package --fast` passed (8 checks).
