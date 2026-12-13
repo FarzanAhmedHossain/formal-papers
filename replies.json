@@ -1,0 +1,85 @@
+{
+ "review_replies": [
+  {
+   "id": "4889795304",
+   "body": "Definition 4.2 and Theorem 4.3 are now formalized in `CRank/Rel.lean`, `CRank/Quot.lean`, `CRank/Stages.lean` and `CRank/Thm43.lean`: the condensation `CRank.condRel`, the iterated condensations `CRank.stage` / `CRank.c` with the quotients `CRank.Aα`, and `CRank.theorem_4_3` with the C-rank `CRank.cRank` and `CRank.cRank_lt_omega2_of_isFragmented`. The definitions are stated for every linear order and Theorem 4.3 is proved from `#A ≤ ℵ₁` (`CRank.exists_c_stable`), so the countable-partition issue does not affect them; the side claim in the proof that a condensation of an A-line is an A-line is not formalized (README note 15). These declarations are listed in `status.main_results` and in the README results table; Theorem 4.5 does not mention the C-rank, so `theorem_4_5` keeps its proof by a single condensation."
+  },
+  {
+   "id": "4889795312",
+   "body": "`Hypotheses.lean` is now `MooreStatements.lean`, which only contains the three statements, and `MooreMinimality` is proved from `Cardinal.MartinsAxiom (Cardinal.aleph 1)` as `mooreMinimality` in `Facts.lean` (proof `Univ.mooreMinimality`, `Univ/Minimality/`). `fact_3_10`, `fact_3_11`, `fact_3_10_of_pfa`, `fact_3_11_of_pfa`, `IsCountryman.equi_of_orderEmbedding` (`Facts.lean`) and `IsCountryman.equi_or_equi_orderDual` (`Moore.lean`) no longer take `hMin`; they assume only `MA(ℵ₁)` or PFA."
+  },
+  {
+   "id": "4889795317",
+   "body": "`MooreUniversality` is now proved from `Forcing.ProperForcingAxiom.{u}` as `mooreUniversality` (`Moore.lean`), via `Univ.mooreUniversality` (`Univ/Main.lean`), which applies `Univ.mooreUniversality_of` to the proved interfaces `Univ.embedOfH`, `Univ.BasisN.basisN` and `Univ.phiPFA`. `theorem_1_4`, `MooreEta.equi_of_orderEmbedding`, `MooreEta.isGreatest` and `MooreEta.equi_of_isCountryman` now take only `hPFA` besides their structural hypotheses."
+  },
+  {
+   "id": "4889795330",
+   "body": "`MooreDichotomy` is now proved from PFA as `mooreDichotomy` (`Moore.lean`), via `Univ.mooreDichotomy` (`Univ/Dichotomy/Main.lean`); since Moore states Proposition 6.1 without proof, this is a new proof, of the corrected form that [MR] uses as Theorem 3.12. `theorem_3_12`, `theorem_1_3` and `IsCountryman.equi_or_equi_orderDual` now take only `hPFA` besides their structural hypotheses."
+  },
+  {
+   "id": "4889795342",
+   "body": "`theorem_1_2`, `theorem_1_2_seq`, `theorem_4_8`, `theorem_1_2_literal` and `theorem_4_8_literal` now take only `(hPFA : Forcing.ProperForcingAxiom.{u})`; the binders `hMin`, `hUniv` and `hDich` are removed and the three results are supplied by `mooreMinimality`, `mooreUniversality` and `mooreDichotomy`. `#print axioms` for each of them gives only `propext`, `Classical.choice` and `Quot.sound`."
+  },
+  {
+   "id": "4889795352",
+   "body": "`lemma_4_7` now assumes only `MA(ℵ₁)` (`hma`), `IsCountryman C`, `[DenselyOrdered C]` and `α < ω₂`, and obtains `HypC C` from `hypC_of_martinsAxiom`, which rests on the proved `mooreMinimality`. In section `Theorem48`, `isBQO_isFragmented` and `isBQO_aronszajnLine_of_hypC` take `hPFA`, `IsCountryman C` and `HypC C`, and the six `*_of_isCountryman` theorems take `hPFA`, `IsCountryman C` and `[DenselyOrdered C]`; none has a Moore binder."
+  },
+  {
+   "id": "4889795360",
+   "body": "`theorem_4_5` and `isFragmented_of_origLvl` now take `hPFA`, `IsCountryman C` and `[DenselyOrdered C]` (with `hypC_of_pfa` supplying `HypC C`), and `inH_of_isFragmented`, `isFragmented_iff_inH` and the private `isFragmented_of_inH` take `hPFA`, `IsCountryman C` and `HypC C`; none takes `hMin`, `hUniv` or `hDich`. The private `inH_of_isAronszajnLine_or_countable` now takes `hPFA` and `IsCountryman C` and applies `theorem_3_12` in place of the `hdich` callback."
+  },
+  {
+   "id": "4889795365",
+   "body": "`hypC_of_martinsAxiom` now assumes only `MA(ℵ₁)` and uses `fact_3_11` and `IsCountryman.equi_of_orderEmbedding`, which rest on the proved `mooreMinimality`; `hypC_of_pfa` derives it from PFA via `Forcing.ProperForcingAxiom.martinsAxiom_aleph_one`. `origLvl_lvl` takes `hPFA` and uses `IsCountryman.equi_or_equi_orderDual`, proved from `mooreDichotomy` and `mooreMinimality`."
+  },
+  {
+   "id": "4889795377",
+   "body": "`theorem_1_4`, `theorem_3_12`, `fact_3_10` and `fact_3_10_of_pfa` are no longer projections of hypothesis binders: they are derived from the proved theorems `mooreUniversality`, `mooreDichotomy` and `mooreMinimality` (`Moore.lean`, `Facts.lean`). `theorem_1_4`, `theorem_3_12` and `fact_3_10` therefore remain in `status.main_results`, which now also lists `mooreMinimality`, `mooreUniversality` and `mooreDichotomy` themselves."
+  },
+  {
+   "id": "4889795386",
+   "body": "`IsAleph1Dense` is kept as the rendering of [MR] Definition 3.7, and `Witnesses.lean` now proves it satisfiable in ZFC: `MooreEta.isAleph1Dense` and `isAleph1Dense_mooreEta_denseCountrymanLine` for `η_C`, and `exists_isCountryman_isAleph1Dense_subset` and `exists_isCountryman_isAleph1Dense` for an `ℵ₁`-dense Countryman line, as [MR] fixes. The Section 4 theorems assume only `[DenselyOrdered C]`, which every `ℵ₁`-dense line satisfies (`IsAleph1Dense.denselyOrdered`), and `Univ.isAleph1Dense_iff_mr` (`Univ/DefsBridgeMR.lean`) relates the definition to the one used in the proof of Moore's minimality."
+  },
+  {
+   "id": "4889795395",
+   "body": "README.md now has a top-level `## Conditional Hypotheses` section. It states that no conditional `Prop` hypotheses remain, lists for PFA and `MA(ℵ₁)` the declarations that assume them, gives `MooreMinimality`, `MooreUniversality` and `MooreDichotomy` with their sources and the theorems that prove them (including the misprint correction and the new proof of the dichotomy), and lists the internal interfaces `HypC`, `Univ.EmbedOfH`, `Univ.BasisN` and `Univ.PhiPFA` with the theorems that discharge them."
+  },
+  {
+   "id": "4889795404",
+   "body": "Note 20 now says that the theorem declarations, for example `PaperLib.Order.isBetterQuasiOrder_labelled_sigmaScattered`, are in namespace `PaperLib.Order`, and that supporting definitions such as `QLO` are in `PaperLib.Order.Laver` (module `PaperLib.Order.LinearOrder.Laver.Theorem`)."
+  },
+  {
+   "id": "4889795414",
+   "body": "The note on the Laver (1971) source in `formalization.yaml` now gives namespace `PaperLib.Order` for the theorem declarations (for example `PaperLib.Order.isBetterQuasiOrder_labelled_sigmaScattered`) and `PaperLib.Order.Laver` for supporting definitions such as `QLO`."
+  },
+  {
+   "id": "4889795422",
+   "body": "Note 1 now reads \"(hence of both `C` and `C*`), and an interval bi-embeddable with `C` or `C*` is uncountable\", so both alternatives are covered."
+  },
+  {
+   "id": "4889795428",
+   "body": "The `MooreDichotomy` docstring, now in `MooreStatements.lean` (the renamed `Hypotheses.lean`), has the same correction: \"(hence of both `C` and `C*`), and an interval bi-embeddable with `C` or `C*` is uncountable\"."
+  },
+  {
+   "id": "4889795439",
+   "body": "`BQOTools` and `Lemma47` are now private imports in `LevelBQO.lean`. The remaining public imports are `InH` and `PaperLib.Order.LinearOrder.Laver.Theorem`, the latter because the public `CSCode` uses `QLO`."
+  },
+  {
+   "id": "4889795451",
+   "body": "`Lemma47` and `LvlALine` are now private imports in `Thm45.lean`. `Theorem48.lean` publicly imports `Lemma47Defs` and imports `Lemma47` and `LvlALine` privately."
+  },
+  {
+   "id": "4889795464",
+   "body": "`LevelBQO` is now a private import in `Theorem48.lean`. The public imports are `Lemma47Defs`, `LiteralClass`, `Thm45` and `PaperLib.Order.WellQuasiOrder.BetterQuasiOrder.Basic` (for `IsBQO` in the statements)."
+  },
+  {
+   "id": "4889795483",
+   "body": "`LvlALine.lean` now publicly imports `Lemma47Defs`, which defines `DD`, and imports `Lemma47` privately."
+  },
+  {
+   "id": "4889795498",
+   "body": "The `public import Mathlib.Order.Category.LinOrd` is removed from `SumTools.lean`. `Hierarchy.lean` and `LiteralClass.lean` now import `LinOrd` directly from `Mathlib.Order.Defs.LinearOrder`, where `structure LinOrd` is defined in the pinned Mathlib; the category module is not needed."
+  }
+ ],
+ "issue_comment": "Items 2 and 3 of the review comment above (item 1 is withdrawn by the maintainers' note):\n\n**2. CC-BY attribution headers.** The attribution block of every `.lean` file (now 152 files) states \"Original paper copyright (c) Instytut Matematyczny PAN, 2011\" and \"no endorsement by the original author or copyright holder is implied\", matching README.md, with all lines at most 100 characters. The files under `Univ/` add one sentence saying that they prove results [MR] cites from J. T. Moore and S. Todorcevic and are not adapted from [MR] (in `Univ/Dichotomy/`: that they give a new proof of Moore's dichotomy).\n\n**3. `SumTools` import in `Hierarchy.lean:20`.** `SumTools` is now a private import in `Hierarchy.lean`, and `Setup.lean` imports `SumTools` publicly. For `LinOrd`, `Hierarchy.lean` publicly imports `Mathlib.Order.Defs.LinearOrder`, where `structure LinOrd` is defined in the pinned Mathlib, instead of `Mathlib.Order.Category.LinOrd`."
+}

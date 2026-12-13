@@ -1,18 +1,15 @@
-name: edit-upstream-pr
+name: update-upstream-pr
 on:
   push:
     branches: [pr-bot]
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  edit-pr:
+  update-pr:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update description of google-deepmind/formal-papers-2011#1
+      - name: Update description of google-deepmind/formal-papers-2011#1 and reply to review threads
         env:
           GH_TOKEN: ${{ secrets.NEW_PAT }}
-        run: |
-          gh api -X PATCH repos/google-deepmind/formal-papers-2011/pulls/1 \
-            -F body=@pr_body.md --jq '.html_url + " updated_at=" + .updated_at'
+        run: python3 post.py
