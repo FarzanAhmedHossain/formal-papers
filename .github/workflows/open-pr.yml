@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update description of google-deepmind/formal-papers-2011#1 and reply to review threads
+      - name: Post a status comment on google-deepmind/formal-papers-2011#1
         env:
           GH_TOKEN: ${{ secrets.NEW_PAT }}
         run: python3 post.py
